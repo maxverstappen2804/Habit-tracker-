@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1020" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Habit Pulse</title>
+  <style>
+    :root{
+      --bg:#0b1020;
+      --panel:#121a2f;
+      --panel2:#18233d;
+      --text:#e8eefc;
+      --muted:#98a2b3;
+      --primary:#5b8cff;
+      --primary2:#8b5cf6;
+      --success:#27c07d;
+      --danger:#ff6b6b;
+      --line:rgba(148,163,184,.16);
+      --shadow:0 14px 40px rgba(0,0,0,.25);
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+      color:var(--text);
+      background:
+        radial-gradient(circle at top, rgba(91,140,255,.16), transparent 25%),
+        radial-gradient(circle at bottom right, rgba(139,92,246,.12), transparent 25%),
+        var(--bg);
+      -webkit-font-smoothing:antialiased;
+      text-rendering:optimizeLegibility;
+    }
+
+    .app{
+      max-width:900px;
+      margin:0 auto;
+      padding:16px 16px 96px;
+      padding-bottom:calc(96px + env(safe-area-inset-bottom));
+    }
+
+    .topbar{
+      position:sticky;
+      top:0;
+      z-index:10;
+      backdrop-filter: blur(10px);
+      background: linear-gradient(to bottom, rgba(11,16,32,.96), rgba(11,16,32,.72));
+      padding:10px 0 12px;
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:12px;
+    }
+
+    .title h1{
+      margin:0;
+      font-size:1.5rem;
+      line-height:1.1;
+    }
+    .title p{
+      margin:6px 0 0;
+      color:var(--muted);
+      font-size:.92rem;
+    }
+
+    .fab{
+      width:54px;
+      height:54px;
+      border:none;
+      border-radius:18px;
+      color:white;
+      font-size:30px;
+      font-weight:700;
+      background:linear-gradient(135deg, var(--primary), var(--primary2));
+      box-shadow:0 12px 28px rgba(91,140,255,.35);
+      cursor:pointer;
+      flex:none;
+    }
+
+    .tabs{
+      display:flex;
+      gap:10px;
+      margin:8px 0 14px;
+    }
+
+    .tab{
+      flex:1;
+      border:none;
+      border-radius:16px;
+      padding:12px 14px;
+      background:rgba(255,255,255,.04);
+      color:var(--muted);
+      font-weight:700;
+      cursor:pointer;
+      border:1px solid var(--line);
+    }
+    .tab.active{
+      color:var(--text);
+      background:linear-gradient(135deg, rgba(91,140,255,.22), rgba(139,92,246,.18));
+      box-shadow:inset 0 0 0 1px rgba(91,140,255,.18);
+    }
+
+    .view{display:none}
+    .view.active{display:block}
+
+    .card{
+      background:rgba(18,26,47,.92);
+      border:1px solid var(--line);
+      border-radius:22px;
+      padding:16px;
+      margin-bottom:14px;
+      box-shadow:var(--shadow);
+    }
+
+    .section-title{
+      margin:0 0 12px;
+      font-size:1.05rem;
+      font-weight:800;
+    }
+
+    .habit-card{
+      background:linear-gradient(180deg, rgba(24,35,61,.96), rgba(18,26,47,.96));
+      border:1px solid var(--line);
+      border-radius:22px;
+      padding:14px;
+      margin-bottom:12px;
+      box-shadow:var(--shadow);
+    }
+
+    .habit-head{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:10px;
+    }
+
+    .habit-name{
+      margin:0;
+      font-size:1.03rem;
+      font-weight:850;
+      line-height:1.25;
+    }
+
+    .meta{
+      margin-top:6px;
+      color:var(--muted);
+      font-size:.86rem;
+      line-height:1.4;
+    }
+
+    .badges{
+      display:flex;
+      flex-wrap:wrap;
+      gap:8px;
+      margin-top:12px;
+    }
+
+    .badge{
+      padding:7px 10px;
+      border-radius:999px;
+      background:rgba(148,163,184,.11);
+      border:1px solid var(--line);
+      font-size:.82rem;
+      white-space:nowrap;
+    }
+
+    .icon-btn{
+      border:none;
+      background:rgba(255,255,255,.04);
+      color:var(--muted);
+      border-radius:14px;
+      padding:10px 12px;
+      cursor:pointer;
+      font-weight:700;
+    }
+    .delete{
+      color:var(--danger);
+    }
+
+    .day-row{
+      display:flex;
+      gap:8px;
+      overflow-x:auto;
+      padding-top:12px;
+      -webkit-overflow-scrolling:touch;
+      scroll-behavior:smooth;
+    }
+
+    .day-btn{
+      min-width:54px;
+      border:none;
+      border-radius:18px;
+      background:#0e1630;
+      border:1px solid var(--line);
+      color:var(--text);
+      padding:10px 8px;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      gap:4px;
+      cursor:pointer;
+      flex:none;
+    }
+
+    .day-btn .dow{
+      font-size:.72rem;
+      color:var(--muted);
+      font-weight:800;
+    }
+    .day-btn .num{
+      font-size:1rem;
+      font-weight:900;
+    }
+    .day-btn .mark{
+      font-size:.78rem;
+      line-height:1;
+      color:var(--muted);
+      min-height:12px;
+    }
+
+    .day-btn.done{
+      background:linear-gradient(180deg, rgba(39,192,125,.98), rgba(22,161,103,.92));
+      color:white;
+    }
+    .day-btn.done .dow,
+    .day-btn.done .num,
+    .day-btn.done .mark{
+      color:white;
+    }
+    .day-btn.today{
+      box-shadow:inset 0 0 0 2px rgba(91,140,255,.35);
+    }
+
+    .stats-grid{
+      display:grid;
+      grid-template-columns:repeat(2,minmax(0,1fr));
+      gap:12px;
+    }
+
+    .stat{
+      padding:14px;
+      border-radius:18px;
+      background:#0e1630;
+      border:1px solid var(--line);
+    }
+    .stat .label{
+      color:var(--muted);
+      font-size:.82rem;
+    }
+    .stat .value{
+      margin-top:8px;
+      font-size:1.45rem;
+      font-weight:900;
+    }
+
+    .chart{
+      display:flex;
+      align-items:flex-end;
+      gap:10px;
+      overflow-x:auto;
+      min-height:230px;
+      padding:12px 4px 0;
+      -webkit-overflow-scrolling:touch;
+    }
+
+    .bar-wrap{
+      width:34px;
+      flex:none;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:flex-end;
+      gap:8px;
+    }
+
+    .bar{
+      width:100%;
+      height:150px;
+      border-radius:999px;
+      background:rgba(148,163,184,.09);
+      padding:4px;
+      display:flex;
+      align-items:flex-end;
+      position:relative;
+    }
+
+    .fill{
+      width:100%;
+      min-height:4px;
+      border-radius:999px;
+      background:linear-gradient(180deg, #5b8cff, #8b5cf6);
+    }
+
+    .tip{
+      position:absolute;
+      top:-20px;
+      left:50%;
+      transform:translateX(-50%);
+      color:var(--muted);
+      font-size:.72rem;
+      white-space:nowrap;
+    }
+
+    .bar-label{
+      font-size:.72rem;
+      color:var(--muted);
+    }
+
+    .ranking-item{
+      padding:12px 0;
+      border-bottom:1px solid var(--line);
+    }
+    .ranking-item:last-child{
+      border-bottom:none;
+    }
+    .ranking-top{
+      display:flex;
+      justify-content:space-between;
+      gap:12px;
+      align-items:center;
+      font-weight:700;
+    }
+    .progress{
+      height:10px;
+      background:rgba(148,163,184,.12);
+      border-radius:999px;
+      overflow:hidden;
+      margin-top:8px;
+    }
+    .progress span{
+      display:block;
+      height:100%;
+      border-radius:999px;
+      background:linear-gradient(90deg, #5b8cff, #27c07d);
+    }
+
+    .empty{
+      text-align:center;
+      color:var(--muted);
+      padding:34px 16px;
+    }
+
+    .empty h2{
+      margin:0 0 8px;
+      color:var(--text);
+    }
+
+    .modal{
+      position:fixed;
+      inset:0;
+      background:rgba(2,6,23,.68);
+      display:none;
+      align-items:flex-end;
+      justify-content:center;
+      padding:16px;
+      z-index:30;
+    }
+    .modal.show{display:flex}
+
+    .sheet{
+      width:100%;
+      max-width:520px;
+      background:rgba(18,26,47,.98);
+      border:1px solid var(--line);
+      border-radius:24px;
+      padding:16px;
+      box-shadow:0 -20px 60px rgba(0,0,0,.45);
+    }
+
+    .sheet h2{
+      margin:0 0 10px;
+      font-size:1.2rem;
+    }
+
+    .input{
+      width:100%;
+      padding:14px 14px;
+      border-radius:14px;
+      background:#0e1630;
+      border:1px solid var(--line);
+      color:var(--text);
+      font-size:1rem;
+      outline:none;
+    }
+
+    .actions{
+      display:flex;
+      gap:10px;
+      margin-top:14px;
+    }
+    .actions button{
+      flex:1;
+      border:none;
+      padding:13px 14px;
+      border-radius:14px;
+      font-weight:800;
+      cursor:pointer;
+    }
+    .primary{
+      background:linear-gradient(135deg, #5b8cff, #8b5cf6);
+      color:white;
+    }
+    .secondary{
+      background:rgba(148,163,184,.12);
+      color:var(--text);
+    }
+
+    .small{
+      color:var(--muted);
+      font-size:.88rem;
+      margin-top:8px;
+      line-height:1.4;
+    }
+
+    @media (min-width:720px){
+      .stats-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="title">
+        <h1>Habit Pulse</h1>
+        <p>Track habits and see your stats on mobile</p>
+      </div>
+      <button class="fab" id="addBtn" aria-label="Add habit">+</button>
+    </header>
+
+    <nav class="tabs">
+      <button class="tab active" data-view="habits">Habits</button>
+      <button class="tab" data-view="stats">Stats</button>
+    </nav>
+
+    <main>
+      <section class="view active" id="habitsView">
+        <div id="habitsList"></div>
+      </section>
+
+      <section class="view" id="statsView">
+        <div class="card">
+          <h2 class="section-title">Summary</h2>
+          <div class="stats-grid" id="summaryCards"></div>
+        </div>
+
+        <div class="card">
+          <h2 class="section-title">Last 14 days</h2>
+          <div class="chart" id="chart"></div>
+        </div>
+
+        <div class="card">
+          <h2 class="section-title">Top habits</h2>
+          <div id="ranking"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal" id="modal">
+    <div class="sheet">
+      <h2>Add Habit</h2>
+      <form id="addForm">
+        <input class="input" id="habitInput" type="text" placeholder="Example: Drink 2L water" autocomplete="off" />
+        <div class="actions">
+          <button type="button" class="secondary" id="cancelBtn">Cancel</button>
+          <button type="submit" class="primary">Add</button>
+        </div>
+      </form>
+      <div class="small">Tip: tap a day to mark it done or undo it.</div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'habit_pulse_v1';
+    const DAY = 24 * 60 * 60 * 1000;
+
+    const habitsList = document.getElementById('habitsList');
+    const summaryCards = document.getElementById('summaryCards');
+    const chart = document.getElementById('chart');
+    const ranking = document.getElementById('ranking');
+
+    const modal = document.getElementById('modal');
+    const addBtn = document.getElementById('addBtn');
+    const addForm = document.getElementById('addForm');
+    const habitInput = document.getElementById('habitInput');
+    const cancelBtn = document.getElementById('cancelBtn');
+
+    const tabs = document.querySelectorAll('.tab');
+    const habitsView = document.getElementById('habitsView');
+    const statsView = document.getElementById('statsView');
+
+    let habits = loadHabits();
+
+    function uid() {
+      if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+      return String(Date.now()) + Math.random().toString(16).slice(2);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({
+        '&':'&amp;',
+        '<':'&lt;',
+        '>':'&gt;',
+        '"':'&quot;',
+        "'":'&#39;'
+      }[s]));
+    }
+
+    function startOfDay(date) {
+      return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    }
+
+    function dateKey(date) {
+      const d = startOfDay(date);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function keyToDate(key) {
+      const [y, m, d] = key.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function addDays(date, days) {
+      const d = new Date(date);
+      d.setDate(d.getDate() + days);
+      return startOfDay(d);
+    }
+
+    function rangeDays(count) {
+      const today = startOfDay(new Date());
+      const arr = [];
+      for (let i = count - 1; i >= 0; i--) {
+        arr.push(addDays(today, -i));
+      }
+      return arr;
+    }
+
+    function weekdayShort(date) {
+      return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][date.getDay()];
+    }
+
+    function loadHabits() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      } catch {
+        return [];
+      }
+    }
+
+    function saveHabits() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(habits));
+    }
+
+    function currentStreak(habit) {
+      let streak = 0;
+      let cursor = startOfDay(new Date());
+
+      while (habit.records && habit.records[dateKey(cursor)] === true) {
+        streak++;
+        cursor = addDays(cursor, -1);
+      }
+      return streak;
+    }
+
+    function bestStreak(habit) {
+      const doneDates = Object.keys(habit.records || {})
+        .filter(k => habit.records[k])
+        .map(keyToDate)
+        .sort((a, b) => a - b);
+
+      if (doneDates.length === 0) return 0;
+
+      let best = 1;
+      let run = 1;
+
+      for (let i = 1; i < doneDates.length; i++) {
+        const diff = Math.round((doneDates[i] - doneDates[i - 1]) / DAY);
+        if (diff === 1) {
+          run++;
+        } else if (diff > 1) {
+          best = Math.max(best, run);
+          run = 1;
+        }
+      }
+      return Math.max(best, run);
+    }
+
+    function completionRate(habit, days = 30) {
+      const today = startOfDay(new Date());
+      const windowStart = addDays(today, -(days - 1));
+      const created = startOfDay(new Date(habit.createdAt || Date.now()));
+      const start = created > windowStart ? created : windowStart;
+
+      const totalDays = Math.floor((today - start) / DAY) + 1;
+      if (totalDays <= 0) return 0;
+
+      let done = 0;
+      for (let i = 0; i < totalDays; i++) {
+        const d = addDays(start, i);
+        if (habit.records && habit.records[dateKey(d)] === true) done++;
+      }
+
+      return Math.round((done / totalDays) * 100);
+    }
+
+    function overallCompletionOnDate(date) {
+      if (habits.length === 0) return 0;
+      const key = dateKey(date);
+      const done = habits.filter(h => h.records && h.records[key] === true).length;
+      return Math.round((done / habits.length) * 100);
+    }
+
+    function showView(view) {
+      tabs.forEach(btn => btn.classList.toggle('active', btn.dataset.view === view));
+      habitsView.classList.toggle('active', view === 'habits');
+      statsView.classList.toggle('active', view === 'stats');
+    }
+
+    tabs.forEach(btn => {
+      btn.addEventListener('click', () => showView(btn.dataset.view));
+    });
+
+    function openModal() {
+      modal.classList.add('show');
+      habitInput.value = '';
+      setTimeout(() => habitInput.focus(), 50);
+    }
+
+    function closeModal() {
+      modal.classList.remove('show');
+    }
+
+    addBtn.addEventListener('click', openModal);
+    cancelBtn.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeModal();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeModal();
+    });
+
+    addForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = habitInput.value.trim();
+      if (!name) return;
+
+      habits.unshift({
+        id: uid(),
+        name,
+        createdAt: Date.now(),
+        records: {}
+      });
+
+      saveHabits();
+      renderAll();
+      closeModal();
+    });
+
+    function renderHabits() {
+      if (habits.length === 0) {
+        habitsList.innerHTML = `
+          <div class="card empty">
+            <h2>No habits yet</h2>
+            <p>Add your first habit using the + button.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const days7 = rangeDays(7);
+      const todayKey = dateKey(new Date());
+
+      habitsList.innerHTML = habits.map(habit => {
+        const streak = currentStreak(habit);
+        const best = bestStreak(habit);
+        const rate = completionRate(habit);
+        const doneWeek = days7.filter(d => habit.records[dateKey(d)] === true).length;
+
+        return `
+          <article class="habit-card">
+            <div class="habit-head">
+              <div>
+                <h3 class="habit-name">${escapeHtml(habit.name)}</h3>
+                <div class="meta">
+                  Created ${new Date(habit.createdAt).toLocaleDateString()} •
+                  ${doneWeek}/7 days this week
+                </div>
+              </div>
+              <button class="icon-btn delete" data-delete="${habit.id}">Delete</button>
+            </div>
+
+            <div class="badges">
+              <span class="badge">🔥 ${streak} day streak</span>
+              <span class="badge">⭐ ${best} best</span>
+              <span class="badge">📈 ${rate}% in 30d</span>
+            </div>
+
+            <div class="day-row">
+              ${days7.map(day => {
+                const key = dateKey(day);
+                const done = habit.records[key] === true;
+                const isToday = key === todayKey;
+                return `
+                  <button class="day-btn ${done ? 'done' : ''} ${isToday ? 'today' : ''}"
+                          data-id="${habit.id}"
+                          data-date="${key}">
+                    <span class="dow">${weekdayShort(day)}</span>
+                    <span class="num">${day.getDate()}</span>
+                    <span class="mark">${done ? '✓' : '·'}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderStats() {
+      const total = habits.length;
+      const todayKey = dateKey(new Date());
+      const doneToday = habits.filter(h => h.records && h.records[todayKey] === true).length;
+      const avgCompletion = total
+        ? Math.round(habits.reduce((sum, h) => sum + completionRate(h), 0) / total)
+        : 0;
+      const longestStreak = total ? Math.max(...habits.map(bestStreak)) : 0;
+
+      summaryCards.innerHTML = `
+        <div class="stat">
+          <div class="label">Total habits</div>
+          <div class="value">${total}</div>
+        </div>
+        <div class="stat">
+          <div class="label">Done today</div>
+          <div class="value">${doneToday}/${total}</div>
+        </div>
+        <div class="stat">
+          <div class="label">Average completion</div>
+          <div class="value">${avgCompletion}%</div>
+        </div>
+        <div class="stat">
+          <div class="label">Longest streak</div>
+          <div class="value">${longestStreak}</div>
+        </div>
+      `;
+
+      const days14 = rangeDays(14);
+      chart.innerHTML = days14.map(day => {
+        const rate = overallCompletionOnDate(day);
+        return `
+          <div class="bar-wrap">
+            <div class="bar">
+              <div class="tip">${rate}%</div>
+              <div class="fill" style="height:${Math.max(4, rate)}%;"></div>
+            </div>
+            <div class="bar-label">${day.getMonth() + 1}/${day.getDate()}</div>
+          </div>
+        `;
+      }).join('');
+
+      const ranked = [...habits]
+        .map(h => ({ habit: h, rate: completionRate(h) }))
+        .sort((a, b) => b.rate - a.rate)
+        .slice(0, 5);
+
+      ranking.innerHTML = ranked.length ? ranked.map(({ habit, rate }) => `
+        <div class="ranking-item">
+          <div class="ranking-top">
+            <div>${escapeHtml(habit.name)}</div>
+            <div>${rate}%</div>
+          </div>
+          <div class="progress"><span style="width:${rate}%"></span></div>
+        </div>
+      `).join('') : `
+        <div class="empty">No data yet. Add habits and start
